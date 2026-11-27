@@ -63,4 +63,4 @@ jobs:
         with:
           app-name: 'ShopStream-app-jl'
           slot-name: 'Production'
-          publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_EB7277428D464CFEA764E7DD87E30191 }}
+          publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_0CD23F7FD5B0437FB8569AAF32B3592C }}
