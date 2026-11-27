@@ -46,89 +46,6 @@
         Unable to refresh. Displayed activity may be out of date; retrying
         automatically.
       </p>
-      <section class="panel" aria-labelledby="blob-status-title">
-        <div class="panel-heading">
-          <h2 id="blob-status-title">Azure Blob Storage</h2>
-          <span class="consumer-badge waiting" id="blob-status-badge">
-            <i></i><span id="blob-status-label">CHECKING CONNECTION</span>
-          </span>
-        </div>
-        <p
-          class="panel-note"
-          id="blob-status-message"
-          role="status"
-          aria-live="polite"
-        >
-          Checking access to the configured output container…
-        </p>
-      </section>
-      <section class="panel" aria-labelledby="stream-analytics-title">
-        <div class="panel-heading">
-          <div>
-            <h2 id="stream-analytics-title">Stream Analytics results</h2>
-            <p class="panel-note">
-              10-second windows · Window end times are UTC
-            </p>
-          </div>
-          <span class="pill neutral" id="stream-analytics-count"
-            >LOADING</span
-          >
-        </div>
-        <div class="table-scroll stream-results-scroll">
-          <table>
-            <caption class="sr-only">
-              Desktop and mobile event counts for each Stream Analytics window
-            </caption>
-            <thead>
-              <tr>
-                <th>Window end (UTC)</th>
-                <th>Desktop events</th>
-                <th>Mobile events</th>
-              </tr>
-            </thead>
-            <tbody id="stream-analytics-rows">
-              <tr>
-                <td colspan="3" class="empty">
-                  Loading Stream Analytics results…
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <section class="panel" aria-labelledby="stream-alerts-title">
-        <div class="panel-heading">
-          <div>
-            <h2 id="stream-alerts-title">Stream Alerts</h2>
-            <p class="panel-note">
-              More than 3 clicks in 10second windows · Window end times are UTC
-            </p>
-          </div>
-          <span class="pill neutral" id="stream-alerts-count"
-            >LOADING</span
-          >
-        </div>
-        <div class="table-scroll stream-results-scroll">
-          <table>
-            <caption class="sr-only">
-              Alerts for each Stream Analytics window
-            </caption>
-            <thead>
-              <tr>
-                <th>Time (UTC)</th>
-                <th>Click count</th>
-              </tr>
-            </thead>
-            <tbody id="stream-alerts-rows">
-              <tr>
-                <td colspan="2" class="empty">
-                  Loading Stream Alerts…
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
       <section class="kpi-row" aria-label="Recent event metrics">
         <article class="kpi">
           <span>Recent events</span><strong id="kpi-total">—</strong
@@ -268,6 +185,92 @@
           </div>
         </section>
       </div>
+      
+      <!-- Assignment 2 Views (generated with copilot to match style)-->
+      <section class="panel" aria-labelledby="stream-analytics-title">
+        <div class="panel-heading">
+          <div>
+            <h2 id="stream-analytics-title">Stream Analytics results</h2>
+            <p class="panel-note">
+              10-second windows · Window end times are UTC
+            </p>
+          </div>
+          <span class="pill neutral" id="stream-analytics-count"
+            >LOADING</span
+          >
+        </div>
+        <div class="table-scroll stream-results-scroll">
+          <table>
+            <caption class="sr-only">
+              Desktop and mobile event counts for each Stream Analytics window
+            </caption>
+            <thead>
+              <tr>
+                <th>Window end (UTC)</th>
+                <th>Desktop events</th>
+                <th>Mobile events</th>
+              </tr>
+            </thead>
+            <tbody id="stream-analytics-rows">
+              <tr>
+                <td colspan="3" class="empty">
+                  Loading Stream Analytics results…
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="stream-alerts-title">
+        <div class="panel-heading">
+          <div>
+            <h2 id="stream-alerts-title">Stream Alerts</h2>
+            <p class="panel-note">
+              More than 3 clicks in 10second windows · Window end times are UTC
+            </p>
+          </div>
+          <span class="pill neutral" id="stream-alerts-count"
+            >LOADING</span
+          >
+        </div>
+        <div class="table-scroll stream-results-scroll">
+          <table>
+            <caption class="sr-only">
+              Alerts for each Stream Analytics window
+            </caption>
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>Click count</th>
+              </tr>
+            </thead>
+            <tbody id="stream-alerts-rows">
+              <tr>
+                <td colspan="2" class="empty">
+                  Loading Stream Alerts…
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="blob-status-title">
+        <div class="panel-heading">
+          <h2 id="blob-status-title">Azure Blob Storage</h2>
+          <span class="consumer-badge waiting" id="blob-status-badge">
+            <i></i><span id="blob-status-label">CHECKING CONNECTION</span>
+          </span>
+        </div>
+        <p
+          class="panel-note"
+          id="blob-status-message"
+          role="status"
+          aria-live="polite"
+        >
+          Checking access to the configured output container…
+        </p>
+      </section>
+
       <footer>
         ShopStream · CST8916 Week 10
         <span
