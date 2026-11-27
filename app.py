@@ -23,8 +23,8 @@ app = Flask(__name__)
 CORS(app)
 
 BLOB_CONNECTION_STRING = os.environ["AZURE_STORAGE_CONNECTION_STRING"]
-BLOB_CONTAINER = os.environ["BLOB_CONTAINER"]
-BLOB_PREFIX = os.environ.get("BLOB_PREFIX", "")
+BLOB_CONTAINER = os.environ["BLOB_CONTAINER"].strip()
+BLOB_PREFIX = os.environ.get("BLOB_PREFIX", "").lstrip("/")
 
 blob_service = BlobServiceClient.from_connection_string(BLOB_CONNECTION_STRING)
 blob_container = blob_service.get_container_client(BLOB_CONTAINER)
@@ -33,12 +33,32 @@ blob_container = blob_service.get_container_client(BLOB_CONTAINER)
 CONNECTION_STR = os.environ.get("EVENT_HUB_CONNECTION_STR", "").strip()
 EVENT_HUB_NAME = os.environ.get("EVENT_HUB_NAME", "clickstream").strip()
 MAX_BUFFER = 50
+MAX_ANALYTICS_FILES = 100
 
 if not CONNECTION_STR or not EVENT_HUB_NAME:
     raise RuntimeError(
         "Azure Event Hubs is required. Set EVENT_HUB_CONNECTION_STR and "
         "EVENT_HUB_NAME before starting the app."
     )
+
+
+def _parse_analytics_json(content: bytes) -> list[dict]:
+    """Parse a JSON array, object, or newline-delimited JSON blob."""
+    text = content.decode("utf-8-sig").strip()
+    if not text:
+        return []
+
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        data = [json.loads(line) for line in text.splitlines() if line.strip()]
+
+    if isinstance(data, dict):
+        return [data]
+    if isinstance(data, list) and all(isinstance(record, dict) for record in data):
+        return data
+    raise ValueError("Blob JSON must contain an object or an array of objects.")
+
 
 # Shared state: Flask handles requests while the consumer runs on another thread.
 # The lock protects the buffer and its status while either thread accesses them.
@@ -251,6 +271,59 @@ def get_events():
         result = _analytics.snapshot(limit, request.args.get("user_id"))
         result["consumer"] = dict(_consumer_status)
     return jsonify(result), 200
+
+
+@app.route("/api/analytics", methods=["GET"])
+def get_analytics():
+    """Return records from the most recently modified Stream Analytics JSON blobs.
+
+    Query parameter: limit (default 10, range 1–100), counting blobs, not records.
+    """
+    try:
+        limit = max(1, min(int(request.args.get("limit", 10)), MAX_ANALYTICS_FILES))
+    except ValueError:
+        limit = 10
+
+    try:
+        blobs = [
+            blob
+            for blob in blob_container.list_blobs(name_starts_with=BLOB_PREFIX)
+            if blob.name.lower().endswith(".json")
+        ]
+        blobs.sort(
+            key=lambda blob: blob.last_modified
+            or datetime.min.replace(tzinfo=timezone.utc),
+            reverse=True,
+        )
+
+        files = []
+        records = []
+        for blob in blobs[:limit]:
+            content = blob_container.download_blob(blob.name).readall()
+            blob_records = _parse_analytics_json(content)
+            records.extend(blob_records)
+            files.append({
+                "name": blob.name,
+                "last_modified": (
+                    blob.last_modified.isoformat() if blob.last_modified else None
+                ),
+                "record_count": len(blob_records),
+            })
+    except AzureError as error:
+        app.logger.error("Blob analytics read failed (%s)", type(error).__name__)
+        return jsonify({
+            "error": (
+                "Could not read Stream Analytics output from Blob Storage. "
+                "Check the storage connection string, container, prefix, and access."
+            )
+        }), 503
+    except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as error:
+        app.logger.error("Invalid JSON in Stream Analytics output (%s)", type(error).__name__)
+        return jsonify({
+            "error": "A Stream Analytics output blob contains invalid JSON."
+        }), 502
+
+    return jsonify({"files": files, "records": records}), 200
 
 
 @app.route("/health", methods=["GET"])
