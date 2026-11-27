@@ -62,6 +62,40 @@
           Checking access to the configured output container…
         </p>
       </section>
+      <section class="panel" aria-labelledby="stream-analytics-title">
+        <div class="panel-heading">
+          <div>
+            <h2 id="stream-analytics-title">Stream Analytics results</h2>
+            <p class="panel-note">
+              10-second windows · Window end times are UTC
+            </p>
+          </div>
+          <span class="pill neutral" id="stream-analytics-count"
+            >LOADING</span
+          >
+        </div>
+        <div class="table-scroll">
+          <table>
+            <caption class="sr-only">
+              Desktop and mobile event counts for each Stream Analytics window
+            </caption>
+            <thead>
+              <tr>
+                <th>Window end (UTC)</th>
+                <th>Desktop events</th>
+                <th>Mobile events</th>
+              </tr>
+            </thead>
+            <tbody id="stream-analytics-rows">
+              <tr>
+                <td colspan="3" class="empty">
+                  Loading Stream Analytics results…
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
       <section class="kpi-row" aria-label="Recent event metrics">
         <article class="kpi">
           <span>Recent events</span><strong id="kpi-total">—</strong

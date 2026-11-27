@@ -43,6 +43,7 @@
     requestNumber = 0,
     timer,
     blobStatusTimer,
+    analyticsTimer,
     optionSignature = "";
 
   function userButton(userId, className = "shopper-button") {
@@ -111,6 +112,42 @@
       renderBlobStatus("error", "Could not verify Blob Storage access.");
     } finally {
       blobStatusTimer = setTimeout(refreshBlobStatus, 30000);
+    }
+  }
+  function formatWindowEnd(value) {
+    return `${value.slice(0, 19).replace("T", " ")} UTC`;
+  }
+  function renderAnalytics(records) {
+    const newestFirst = [...records].sort((a, b) =>
+      b.WindowEnd.localeCompare(a.WindowEnd),
+    );
+    $("stream-analytics-count").textContent =
+      `${newestFirst.length} WINDOW${newestFirst.length === 1 ? "" : "S"}`;
+    $("stream-analytics-rows").innerHTML = newestFirst.length
+      ? newestFirst
+          .map(
+            (record) =>
+              `<tr><td><time datetime="${escape(record.WindowEnd)}">${escape(formatWindowEnd(record.WindowEnd))}</time></td><td>${escape(record.DesktopCount)}</td><td>${escape(record.MobileCount)}</td></tr>`,
+          )
+          .join("")
+      : '<tr><td colspan="3" class="empty">No Stream Analytics results yet.</td></tr>';
+  }
+  async function refreshAnalytics() {
+    clearTimeout(analyticsTimer);
+    try {
+      const response = await fetch("/api/analytics?limit=10", {
+        signal: AbortSignal.timeout(10000),
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("Analytics request failed");
+      const data = await response.json();
+      renderAnalytics(data.records);
+    } catch {
+      $("stream-analytics-count").textContent = "UNAVAILABLE";
+      $("stream-analytics-rows").innerHTML =
+        '<tr><td colspan="3" class="empty">Unable to load Stream Analytics results.</td></tr>';
+    } finally {
+      analyticsTimer = setTimeout(refreshAnalytics, 30000);
     }
   }
   function renderKPIs(data) {
@@ -308,4 +345,5 @@
   });
   refresh();
   refreshBlobStatus();
+  refreshAnalytics();
 })();
