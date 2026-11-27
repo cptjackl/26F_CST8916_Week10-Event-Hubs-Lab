@@ -364,6 +364,17 @@ select {
 .table-scroll {
   overflow-x: auto;
 }
+.stream-results-scroll {
+  max-height: min(40vh, 260px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.stream-results-scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+}
 table {
   border-collapse: collapse;
   width: 100%;
