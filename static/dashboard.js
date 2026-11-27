@@ -44,6 +44,7 @@
     timer,
     blobStatusTimer,
     analyticsTimer,
+    alertsTimer,
     optionSignature = "";
 
   function userButton(userId, className = "shopper-button") {
@@ -152,7 +153,7 @@
   }
   function renderAlerts(records) {
     const newestFirst = [...records].sort((a, b) =>
-      b.WindowEnd.localeCompare(a.WindowEnd),
+      b.WindowEndUtc.localeCompare(a.WindowEndUtc),
     );
     $("stream-alerts-count").textContent =
       `${newestFirst.length} WINDOW${newestFirst.length === 1 ? "" : "S"}`;
@@ -160,7 +161,7 @@
       ? newestFirst
           .map(
             (record) =>
-              `<tr><td><time datetime="${escape(record.WindowEnd)}">${escape(formatWindowEnd(record.WindowEnd))}</time></td><td>${escape(record.ClickCount)}</td></tr>`,
+              `<tr><td><time datetime="${escape(record.WindowEndUtc)}">${escape(formatWindowEnd(record.WindowEndUtc))}</time></td><td>${escape(record.EventCount)}</td></tr>`,
           )
           .join("")
       : '<tr><td colspan="2" class="empty">No Stream Alerts results yet.</td></tr>';
