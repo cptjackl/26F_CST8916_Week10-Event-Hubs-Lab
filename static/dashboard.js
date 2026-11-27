@@ -42,6 +42,7 @@
   let selectedUser = "",
     requestNumber = 0,
     timer,
+    blobStatusTimer,
     optionSignature = "";
 
   function userButton(userId, className = "shopper-button") {
@@ -73,6 +74,44 @@
       (consumer?.last_received_at
         ? ` Last received at ${new Date(consumer.last_received_at).toLocaleTimeString()}.`
         : "");
+  }
+  function renderBlobStatus(state, message) {
+    const connected = state === "connected";
+    const checking = state === "checking";
+    $("blob-status-badge").className =
+      `consumer-badge ${connected ? "receiving" : checking ? "waiting" : "error"}`;
+    $("blob-status-label").textContent = connected
+      ? "CONNECTED"
+      : checking
+        ? "CHECKING CONNECTION"
+        : "CONNECTION FAILED";
+    $("blob-status-message").textContent = message;
+  }
+  async function refreshBlobStatus() {
+    clearTimeout(blobStatusTimer);
+    renderBlobStatus(
+      "checking",
+      "Checking access to the configured output container…",
+    );
+    try {
+      const response = await fetch("/api/blob-status", {
+        signal: AbortSignal.timeout(10000),
+        cache: "no-store",
+      });
+      const data = await response.json();
+      if (!response.ok || data.state !== "connected") {
+        renderBlobStatus(
+          "error",
+          data.message || "Could not verify Blob Storage access.",
+        );
+      } else {
+        renderBlobStatus(data.state, data.message);
+      }
+    } catch {
+      renderBlobStatus("error", "Could not verify Blob Storage access.");
+    } finally {
+      blobStatusTimer = setTimeout(refreshBlobStatus, 30000);
+    }
   }
   function renderKPIs(data) {
     for (const [id, value] of Object.entries({
@@ -268,4 +307,5 @@
     if (target) selectUser(target.dataset.user);
   });
   refresh();
+  refreshBlobStatus();
 })();
