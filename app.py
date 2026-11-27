@@ -24,7 +24,9 @@ CORS(app)
 
 BLOB_CONNECTION_STRING = os.environ["AZURE_STORAGE_CONNECTION_STRING"]
 BLOB_CONTAINER = os.environ["BLOB_CONTAINER"].strip()
-BLOB_PREFIX = os.environ.get("BLOB_PREFIX", "").lstrip("/")
+SUMMARY_PREFIX = os.environ.get("SUMMARY_PREFIX", "").lstrip("/")
+ALERT_PREFIX = os.environ.get("ALERT_PREFIX", "").lstrip("/")
+
 
 blob_service = BlobServiceClient.from_connection_string(BLOB_CONNECTION_STRING)
 blob_container = blob_service.get_container_client(BLOB_CONTAINER)
@@ -308,7 +310,7 @@ def get_analytics():
     try:
         blobs = [
             blob
-            for blob in blob_container.list_blobs(name_starts_with=BLOB_PREFIX)
+            for blob in blob_container.list_blobs(name_starts_with=SUMMARY_PREFIX)
             if blob.name.lower().endswith(".json")
         ]
         blobs.sort(
@@ -340,6 +342,58 @@ def get_analytics():
         }), 503
     except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as error:
         app.logger.error("Invalid JSON in Stream Analytics output (%s)", type(error).__name__)
+        return jsonify({
+            "error": "A Stream Analytics output blob contains invalid JSON."
+        }), 502
+
+    return jsonify({"files": files, "records": records}), 200
+
+@app.route("/api/alerts", methods=["GET"])
+def get_alerts():
+    """Return records from the most recently modified Stream Analytics JSON blobs.
+
+    Query parameter: limit (default 10, range 1–100), counting blobs, not records.
+    """
+    try:
+        limit = max(1, min(int(request.args.get("limit", 10)), MAX_ANALYTICS_FILES))
+    except ValueError:
+        limit = 10
+
+    try:
+        blobs = [
+            blob
+            for blob in blob_container.list_blobs(name_starts_with=ALERT_PREFIX)
+            if blob.name.lower().endswith(".json")
+        ]
+        blobs.sort(
+            key=lambda blob: blob.last_modified
+            or datetime.min.replace(tzinfo=timezone.utc),
+            reverse=True,
+        )
+
+        files = []
+        records = []
+        for blob in blobs[:limit]:
+            content = blob_container.download_blob(blob.name).readall()
+            blob_records = _parse_analytics_json(content)
+            records.extend(blob_records)
+            files.append({
+                "name": blob.name,
+                "last_modified": (
+                    blob.last_modified.isoformat() if blob.last_modified else None
+                ),
+                "record_count": len(blob_records),
+            })
+    except AzureError as error:
+        app.logger.error("Blob analytics read failed (%s)", type(error).__name__)
+        return jsonify({
+            "error": (
+                "Could not read Stream Analytics output from Blob Storage. "
+                "Check the storage connection string, container, prefix, and access."
+            )
+        }), 503
+    except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as error:
+        app.logger.error("Invalid JSON in Stream Alerts output (%s)", type(error).__name__)
         return jsonify({
             "error": "A Stream Analytics output blob contains invalid JSON."
         }), 502

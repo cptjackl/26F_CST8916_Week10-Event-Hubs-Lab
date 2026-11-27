@@ -96,6 +96,39 @@
           </table>
         </div>
       </section>
+      <section class="panel" aria-labelledby="stream-alerts-title">
+        <div class="panel-heading">
+          <div>
+            <h2 id="stream-alerts-title">Stream Alerts</h2>
+            <p class="panel-note">
+              More than 3 clicks in 10second windows · Window end times are UTC
+            </p>
+          </div>
+          <span class="pill neutral" id="stream-alerts-count"
+            >LOADING</span
+          >
+        </div>
+        <div class="table-scroll">
+          <table>
+            <caption class="sr-only">
+              Alerts for each Stream Analytics window
+            </caption>
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>Click count</th>
+              </tr>
+            </thead>
+            <tbody id="stream-alerts-rows">
+              <tr>
+                <td colspan="2" class="empty">
+                  Loading Stream Alerts…
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
       <section class="kpi-row" aria-label="Recent event metrics">
         <article class="kpi">
           <span>Recent events</span><strong id="kpi-total">—</strong

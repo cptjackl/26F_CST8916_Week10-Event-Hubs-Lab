@@ -44,6 +44,7 @@
     timer,
     blobStatusTimer,
     analyticsTimer,
+    alertsTimer,
     optionSignature = "";
 
   function userButton(userId, className = "shopper-button") {
@@ -148,6 +149,39 @@
         '<tr><td colspan="3" class="empty">Unable to load Stream Analytics results.</td></tr>';
     } finally {
       analyticsTimer = setTimeout(refreshAnalytics, 30000);
+    }
+  }
+  function renderAlerts(records) {
+    const newestFirst = [...records].sort((a, b) =>
+      b.WindowEndUtc.localeCompare(a.WindowEndUtc),
+    );
+    $("stream-alerts-count").textContent =
+      `${newestFirst.length} WINDOW${newestFirst.length === 1 ? "" : "S"}`;
+    $("stream-alerts-rows").innerHTML = newestFirst.length
+      ? newestFirst
+          .map(
+            (record) =>
+              `<tr><td><time datetime="${escape(record.WindowEndUtc)}">${escape(formatWindowEnd(record.WindowEndUtc))}</time></td><td>${escape(record.EventCount)}</td></tr>`,
+          )
+          .join("")
+      : '<tr><td colspan="2" class="empty">No Stream Alerts results yet.</td></tr>';
+  }
+  async function refreshAlerts() {
+    clearTimeout(alertsTimer);
+    try {
+      const response = await fetch("/api/alerts?limit=10", {
+        signal: AbortSignal.timeout(10000),
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("Alerts request failed");
+      const data = await response.json();
+      renderAlerts(data.records);
+    } catch {
+      $("stream-alerts-count").textContent = "UNAVAILABLE";
+      $("stream-alerts-rows").innerHTML =
+        '<tr><td colspan="2" class="empty">Unable to load Stream Alerts results.</td></tr>';
+    } finally {
+      alertsTimer = setTimeout(refreshAlerts, 30000);
     }
   }
   function renderKPIs(data) {
@@ -346,4 +380,5 @@
   refresh();
   refreshBlobStatus();
   refreshAnalytics();
+  refreshAlerts();
 })();
