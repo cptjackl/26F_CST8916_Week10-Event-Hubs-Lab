@@ -3,15 +3,13 @@
 **CST8916 — Remote Data and Real-time Applications**  
 **Author: Jack Loder**
 
-This project demonstrates a browser action travelling through Azure Event Hubs to a recent-event feed and two Azure Stream Analytics views. The browser sends events to Flask; Flask publishes them to Event Hubs. One consumer maintains the live dashboard feed, while Stream Analytics creates time-window summaries and click alerts.
-
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Store["Store browser<br/>product or cart action"]
+    Store["Store browser<br/>click, product, or cart action"]
     Producer["Flask producer<br/>POST /track<br/>validate + timestamp"]
-    Hub[("Event Hubs namespace<br/>[EVENT_HUB_NAMESPACE]<br/>hub: clickstream")]
+    Hub[("Event Hubs namespace<br/>shopstream-jl<br/>hub: clickstream")]
 
     subgraph Recent["Recent-event path"]
         Consumer["Flask consumer<br/>consumer group: $Default"]
@@ -20,9 +18,9 @@ flowchart LR
     end
 
     subgraph Analytics["Stream Analytics path"]
-        ASA["Stream Analytics job<br/>input alias: clickstream-requests<br/>consumer group: stream-analytics-cg"]
-        Summary["Blob output alias: clickstream-results<br/>container: [BLOB_CONTAINER]<br/>path prefix: summary/"]
-        Alert["Blob output alias: clickstream-alerts<br/>container: [BLOB_CONTAINER]<br/>path prefix: alerts/"]
+        ASA["Stream Analytics job<br/>input alias: clickstream-requests"]
+        Summary["Blob output alias: clickstream-results<br/>container: clickstream-results<br/>path prefix: summary/"]
+        Alert["Blob output alias: spike-alerts<br/>container: clickstream-results<br/>path prefix: alerts/"]
         BlobAPI["Flask Blob readers<br/>GET /api/analytics<br/>GET /api/alerts"]
     end
 
@@ -34,7 +32,7 @@ flowchart LR
     Consumer --> Buffer --> EventsAPI --> Dashboard
     Hub -->|read| ASA
     ASA -->|10-second device counts| Summary
-    ASA -->|10-second click counts| Alert
+    ASA -->|10-second click counts greater than 3| Alert
     Summary --> BlobAPI
     Alert --> BlobAPI
     BlobAPI --> Dashboard
@@ -87,16 +85,13 @@ GROUP BY
 SELECT
     System.Timestamp() AS WindowEndUtc,
     COUNT(*) AS EventCount
-INTO
-    [clickstream-alerts]
-FROM
+INTO 
+    [spike-alerts]
+FROM 
     [clickstream-requests] TIMESTAMP BY [timestamp]
-WHERE
-    [event_type] = 'product_click'
-GROUP BY
+GROUP BY   
     TumblingWindow(second, 10)
-HAVING
-    COUNT(*) > 3
+HAVING COUNT(*) > 3
 ```
 
 Configure both outputs as JSON in the same Blob Storage container. Use path patterns `summary/{date}/{time}` and `alerts/{date}/{time}` respectively. These output aliases are not the same as the Blob prefixes Flask reads; set the app's `SUMMARY_PREFIX` to `summary/` and `ALERT_PREFIX` to `alerts/`.
@@ -112,8 +107,8 @@ Create the following resources in `[RESOURCE_GROUP]` and `[REGION]`:
 | Event Hubs namespace | `[EVENT_HUB_NAMESPACE]`; choose a tier that supports two consumer groups |
 | Event Hub | `clickstream`; two partitions and one-day retention are sufficient for this lab |
 | Flask consumer group | `$Default` (the group used by the app) |
-| Stream Analytics consumer group | `stream-analytics-cg` (dedicated to the job) |
-| Blob Storage | Storage account `[STORAGE_ACCOUNT]` and container `[BLOB_CONTAINER]` |
+| Stream Analytics job | `stream-analytics-cg` (dedicated to the job) |
+| Blob Storage | Storage account `[STORAGE_ACCOUNT]` and container `clickstream-results` |
 | Stream Analytics job | `[STREAM_ANALYTICS_JOB_NAME]`; add the input alias and two output aliases above |
 | App Service | `[APP_SERVICE_NAME]`; Linux, Python 3.12 |
 
@@ -128,7 +123,7 @@ Set these names in the local environment or App Service **Settings → Environme
 | `EVENT_HUB_CONNECTION_STR` | `[EVENT_HUB_CONNECTION_STRING]` from the app's Send/Listen SAS policy |
 | `EVENT_HUB_NAME` | `clickstream` |
 | `AZURE_STORAGE_CONNECTION_STRING` | `[AZURE_STORAGE_CONNECTION_STRING]` |
-| `BLOB_CONTAINER` | `[BLOB_CONTAINER]` |
+| `BLOB_CONTAINER` | `clickstream-results` |
 | `SUMMARY_PREFIX` | `summary/` |
 | `ALERT_PREFIX` | `alerts/` |
 | `SCM_DO_BUILD_DURING_DEPLOYMENT` | `true` for App Service dependency installation |
@@ -145,7 +140,7 @@ python -m pip install -r requirements.txt
 export EVENT_HUB_CONNECTION_STR='[EVENT_HUB_CONNECTION_STRING]'
 export EVENT_HUB_NAME='clickstream'
 export AZURE_STORAGE_CONNECTION_STRING='[AZURE_STORAGE_CONNECTION_STRING]'
-export BLOB_CONTAINER='[BLOB_CONTAINER]'
+export BLOB_CONTAINER='clickstream-results'
 export SUMMARY_PREFIX='summary/'
 export ALERT_PREFIX='alerts/'
 
