@@ -8,3 +8,14 @@ FROM
     [clickstream-requests] TIMESTAMP BY [timestamp]
 GROUP BY
     TumblingWindow(second, 10)
+
+SELECT
+    System.Timestamp() AS WindowEndUtc,
+    COUNT(*) AS EventCount
+INTO 
+    [spike-alerts]
+FROM 
+    [clickstream-requests] TIMESTAMP BY [timestamp]
+GROUP BY   
+    TumblingWindow(second, 10)
+HAVING COUNT(*) > 3
