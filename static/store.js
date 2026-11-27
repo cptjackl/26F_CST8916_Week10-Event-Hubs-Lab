@@ -74,6 +74,30 @@
       quantity: item.quantity,
     }));
   }
+
+function deviceType() {
+  const ua = navigator.userAgent;
+  if (/Mobi|Android/i.test(ua)) return "mobile";
+  if (/iPad|Tablet/i.test(ua)) return "tablet";
+  return "desktop";
+}
+function browser() {
+  const ua = navigator.userAgent;
+  if (/Firefox|FxiOS/i.test(ua)) return "firefox";
+  if (/Chrome|CriOS/i.test(ua)) return "chrome";
+  if (/Safari/i.test(ua)) return "safari";
+  return "unknown";
+}
+function os() {
+  const platform = navigator.platform.toLowerCase();
+  if (platform.includes("win")) return "Windows";
+  if (platform.includes("mac")) return "macOS";
+  if (platform.includes("linux")) return "Linux";
+  if (/android/i.test(navigator.userAgent)) return "Android";
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) return "iOS";
+  return "unknown";
+}
+
   function stage() {
     if (location.pathname !== "/checkout") return "shopping";
     return !state.cart.length && state.lastOrder ? "purchased" : "checkout";
@@ -91,6 +115,9 @@
       session_id: sessionId,
       stage: stage(),
       cart_items: cartItems(),
+      deviceType: deviceType(),
+      browser: browser(),
+      os: os(),
       ...extra,
     };
     persist();

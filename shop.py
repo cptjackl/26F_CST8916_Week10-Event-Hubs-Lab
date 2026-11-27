@@ -77,50 +77,68 @@ def normalize_cart(items):
 
 def normalize_event(payload, now=None):
     """Support the original simple events and the new versioned cart snapshots."""
+    
     if not isinstance(payload, dict) or not payload:
         raise ValueError("Expected a JSON object containing a click event.")
+    
     event_type = payload.get("event_type")
+    
     if not isinstance(event_type, str) or event_type not in VALID_EVENT_TYPES:
         raise ValueError("Unsupported or missing event_type.")
-    for field in ("page", "product_id", "user_id", "session_id"):
+    
+    for field in ("page", "product_id", "user_id", "session_id", "deviceType", "browser", "os"):
         value = payload.get(field)
         if value is not None and (not isinstance(value, str) or len(value) > 512):
             raise ValueError(f"{field} must be a string of at most 512 characters or null.")
+    
     event = {"event_type": event_type, "page": payload.get("page", "/"),
              "product_id": payload.get("product_id"),
              "user_id": payload.get("user_id", "anonymous"),
              "session_id": payload.get("session_id"),
+             "deviceType": payload.get("deviceType"),
+             "browser": payload.get("browser"),
+             "os": payload.get("os"),
              "timestamp": (now or utc_now()).isoformat()}
+    
     if "schema_version" not in payload:
         if event_type not in LEGACY_TYPES or "cart_items" in payload:
             raise ValueError("schema_version 1 is required for cart snapshots.")
         return event
+    
     if type(payload["schema_version"]) is not int or payload["schema_version"] != 1:
         raise ValueError("Unsupported schema_version.")
+    
     for field in ("event_id", "user_id", "session_id"):
         if not isinstance(payload.get(field), str) or not 1 <= len(payload[field]) <= 128:
             raise ValueError(f"{field} is required and must be at most 128 characters.")
     sequence = payload.get("sequence")
+    
     if type(sequence) is not int or not 1 <= sequence <= 9007199254740991:
         raise ValueError("sequence must be a positive safe integer.")
     stage = payload.get("stage")
+    
     if not isinstance(stage, str) or stage not in STAGES:
         raise ValueError("stage must be shopping, checkout, or purchased.")
     expected_stage = {"purchase": "purchased", "begin_checkout": "checkout",
                       "checkout_exit": "shopping"}.get(event_type)
+    
     if expected_stage and stage != expected_stage:
         raise ValueError(f"{event_type} requires stage {expected_stage}.")
+    
     if event["product_id"] is not None and event["product_id"] not in PRODUCTS:
         raise ValueError("Unknown product_id.")
+    
     if event["product_id"] is not None:
         event["product_name"] = PRODUCTS[event["product_id"]]["name"]
     items = normalize_cart(payload.get("cart_items"))
+    
     if event_type in {"purchase", "begin_checkout"} and not items:
         raise ValueError("Add an item before checking out.")
     event.update(schema_version=1, event_id=payload["event_id"], sequence=sequence,
                  stage=stage, cart_items=items,
                  cart_total_cents=sum(item["line_total_cents"] for item in items),
                  item_count=sum(item["quantity"] for item in items), currency="CAD")
+    
     if event_type == "purchase":
         order_id = payload.get("order_id")
         if not isinstance(order_id, str) or not 1 <= len(order_id) <= 128:
