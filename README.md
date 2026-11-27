@@ -18,7 +18,7 @@ flowchart LR
     end
 
     subgraph Analytics["Stream Analytics path"]
-        ASA["Stream Analytics job<br/>input alias: clickstream-requests"]
+        ASA["Stream Analytics job: clickstreamA2<br/>input alias: clickstream-requests<br/>consumer group: $Default"]
         Summary["Blob output alias: clickstream-results<br/>container: clickstream-results<br/>path prefix: summary/"]
         Alert["Blob output alias: spike-alerts<br/>container: clickstream-results<br/>path prefix: alerts/"]
         BlobAPI["Flask Blob readers<br/>GET /api/analytics<br/>GET /api/alerts"]
@@ -46,7 +46,7 @@ The dashboard does not connect directly to Event Hubs or Blob Storage. It polls 
 
 The store adds `deviceType`, `browser`, and `os` to each event. Flask validates the payload and adds the authoritative UTC `timestamp` before publishing. Keeping these fields on the event avoids a separate reference-data lookup in Stream Analytics; the summary query can group directly on `deviceType`, and both analytics queries use the same event-time field.
 
-The producer uses `user_id` as the Event Hubs partition key, keeping one shopper's events ordered within a partition. The Flask consumer uses the built-in `$Default` consumer group. Stream Analytics uses its own `stream-analytics-cg` group so it can process the full stream independently. Use an Event Hubs tier that allows both groups.
+The producer uses `user_id` as the Event Hubs partition key, keeping one shopper's events ordered within a partition. The Flask consumer uses the built-in `$Default` consumer group. The `clickstreamA2` Event Hubs input also uses `$Default`; this setup does not require creating a custom consumer group. If the input configuration asks for a group, select `$Default`.
 
 ### Windows and the three clicks
 
@@ -58,10 +58,10 @@ The click events in the checked-in sample [shopstream-promotion.json](./shopstre
 
 ### Stream Analytics queries
 
-Create one Stream Analytics job with the input and two outputs below. The aliases are part of the queries and should match exactly.
+In the existing Stream Analytics job `clickstreamA2`, configure the input and two outputs below. The aliases are part of the queries and should match exactly.
 
 **Input alias:** `clickstream-requests`  
-Configure it to read JSON events from the `clickstream` Event Hub and use `timestamp` as the event-time field.
+Configure it to read JSON events from the `clickstream` Event Hub, use the built-in `$Default` consumer group, and use `timestamp` as the event-time field.
 
 **Output alias:** `clickstream-results`  
 This is the query in [analytics.sql](./analytics.sql):
@@ -104,15 +104,14 @@ Create the following resources in `[RESOURCE_GROUP]` and `[REGION]`:
 
 | Resource | Configuration |
 | --- | --- |
-| Event Hubs namespace | `[EVENT_HUB_NAMESPACE]`; choose a tier that supports two consumer groups |
+| Event Hubs namespace | `shopstream-jl` |
 | Event Hub | `clickstream`; two partitions and one-day retention are sufficient for this lab |
-| Flask consumer group | `$Default` (the group used by the app) |
-| Stream Analytics job | `stream-analytics-cg` (dedicated to the job) |
+| Consumer group | `$Default` (built-in; used by the Flask consumer and Stream Analytics input) |
 | Blob Storage | Storage account `[STORAGE_ACCOUNT]` and container `clickstream-results` |
-| Stream Analytics job | `[STREAM_ANALYTICS_JOB_NAME]`; add the input alias and two output aliases above |
+| Stream Analytics job | `clickstreamA2`; configure the input alias and two output aliases above |
 | App Service | `[APP_SERVICE_NAME]`; Linux, Python 3.12 |
 
-Create an Event Hubs SAS policy for the Flask app with **Send** and **Listen** permissions. Give Stream Analytics a separate **Listen** policy for its input. Configure the job's Blob outputs with access to the storage account and the path patterns above. Keep all connection strings and keys private.
+Create an Event Hubs SAS policy for the Flask app with **Send** and **Listen** permissions. Configure the `clickstreamA2` input to use an authorized Event Hubs connection and `$Default`; no custom consumer group is needed. Configure the job's Blob outputs with access to the storage account and the path patterns above. Keep all connection strings and keys private.
 
 ### 2. Configure Flask app settings
 
