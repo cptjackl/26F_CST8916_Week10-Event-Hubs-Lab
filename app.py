@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 
 from azure.core.exceptions import AzureError
 from azure.eventhub import EventData, EventHubConsumerClient, EventHubProducerClient
+from azure.storage.blob import BlobServiceClient
+
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 
@@ -19,6 +21,13 @@ from shop import CATALOG, ShopperAnalytics, normalize_event
 
 app = Flask(__name__)
 CORS(app)
+
+BLOB_CONNECTION_STRING = os.environ["AZURE_STORAGE_CONNECTION_STRING"]
+BLOB_CONTAINER = os.environ["BLOB_CONTAINER"]
+BLOB_PREFIX = os.environ.get("BLOB_PREFIX", "")
+
+blob_service = BlobServiceClient.from_connection_string(BLOB_CONNECTION_STRING)
+blob_container = blob_service.get_container_client(BLOB_CONTAINER)
 
 # Configuration: use terminal variables locally or App Service app settings.
 CONNECTION_STR = os.environ.get("EVENT_HUB_CONNECTION_STR", "").strip()
