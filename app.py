@@ -273,6 +273,27 @@ def get_events():
     return jsonify(result), 200
 
 
+@app.route("/api/blob-status", methods=["GET"])
+def get_blob_status():
+    """Verify that the configured Blob Storage container is accessible."""
+    try:
+        blob_container.get_container_properties()
+    except AzureError as error:
+        app.logger.error("Blob Storage connectivity check failed (%s)", type(error).__name__)
+        return jsonify({
+            "state": "error",
+            "message": (
+                "Could not access the configured Blob Storage container. Check "
+                "the storage connection string, container name, and network access."
+            ),
+        }), 503
+
+    return jsonify({
+        "state": "connected",
+        "message": "Connected to the configured Blob Storage container.",
+    }), 200
+
+
 @app.route("/api/analytics", methods=["GET"])
 def get_analytics():
     """Return records from the most recently modified Stream Analytics JSON blobs.

@@ -46,6 +46,22 @@
         Unable to refresh. Displayed activity may be out of date; retrying
         automatically.
       </p>
+      <section class="panel" aria-labelledby="blob-status-title">
+        <div class="panel-heading">
+          <h2 id="blob-status-title">Azure Blob Storage</h2>
+          <span class="consumer-badge waiting" id="blob-status-badge">
+            <i></i><span id="blob-status-label">CHECKING CONNECTION</span>
+          </span>
+        </div>
+        <p
+          class="panel-note"
+          id="blob-status-message"
+          role="status"
+          aria-live="polite"
+        >
+          Checking access to the configured output container…
+        </p>
+      </section>
       <section class="kpi-row" aria-label="Recent event metrics">
         <article class="kpi">
           <span>Recent events</span><strong id="kpi-total">—</strong
